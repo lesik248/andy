@@ -1,8 +1,10 @@
 from config import Config
 from notion_client import Client
 
+config = Config()
+
 class NtnCrud:
-    def __init__(self, config: Config):
+    def __init__(self):
         self.client = Client(auth=config.get_notion_api_key())
         self.tasks_db_id = config.get_tasks_db_id()
 
@@ -15,5 +17,16 @@ class NtnCrud:
         except Exception as e:
             print('Exception:', e)
     
-    def get_tasks(self):
-        return [task['properties'] for task in self._get_tasks_db()]
+    @staticmethod
+    def matches(task, prop, val):
+        match prop:
+            case 'Status':
+                return properties['Status']['select']['name'] == val
+            case 'Date':
+                return properties['Date']['date']['start'] == val
+            case _:
+                return Exception('Unknown property used for filtering.', prop)
+
+    def get_tasks(self, **filters):
+        all_tasks = self._get_tasks_db()
+        return [task for task in all_tasks if all(self.matches(task, k, v) for k, v in filters.items())]
